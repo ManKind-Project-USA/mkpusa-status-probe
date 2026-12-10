@@ -1,0 +1,18 @@
+{
+  "_comment": "Public URLs only. This repo is public and the probe uses no secrets.",
+  "status_json_url": null,
+  "status_max_age_seconds": 600,
+  "timeout_seconds": 10,
+  "groups": {
+    "aws": [
+      { "name": "Platform API", "url": "https://api.dev.mkpusa.org/health", "primary": true },
+      { "name": "Check-in API", "url": "https://checkin.api.dev.mkpusa.org/health" },
+      { "name": "Mundi API", "url": "https://mundi.api.dev.mkpusa.org/health" },
+      { "name": "Axis API", "url": "https://axis.api.dev.mkpusa.org/health" },
+      { "name": "Rally API", "url": "https://rally.api.dev.mkpusa.org/health" },
+      { "name": "Check-in site", "url": "https://checkin.dev.mkpusa.org/" },
+      { "name": "Wiki", "url": "https://wiki.dev.mkpusa.org/" }
+    ],
+    "colo": []
+  }
+}
