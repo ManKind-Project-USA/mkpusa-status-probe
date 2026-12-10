@@ -52,6 +52,19 @@ class Readers(unittest.TestCase):
         r = run("cachet", body, match=["Data Center"])
         self.assertEqual(r["state"], "degraded")
 
+    def test_cachet3_jsonapi(self):
+        body = json.dumps({"data": [
+            {"id": "2", "type": "components", "attributes": {
+                "name": "East Coast Data Center", "enabled": True,
+                "status": {"human": "Major Outage", "value": 4}}},
+            {"id": "5", "type": "components", "attributes": {
+                "name": "Business Shared Servers", "enabled": True,
+                "status": {"human": "Operational", "value": 1}}},
+        ]}).encode()
+        r = run("cachet", body, match=["Data Center"])
+        self.assertEqual(r["state"], "down")
+        self.assertIn("Major Outage", r["detail"])
+
     def test_rss_recent_unresolved_matching(self):
         rss = b"""<rss><channel>
           <item><title>Increased API error rates</title><pubDate>Thu, 10 Dec 2026 11:00:00 GMT</pubDate>

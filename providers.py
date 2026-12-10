@@ -76,14 +76,24 @@ def read_stripe(body, p):
 
 
 def read_cachet(body, p):
-    """Cachet /api/v1/components: worst component, optionally filtered by name."""
-    comps = [c for c in json.loads(body).get("data", [])
-             if _matches(c.get("name", ""), p.get("match"))]
+    """Cachet components: worst component, optionally filtered by name.
+
+    Handles Cachet 2 (`/api/v1/components`: data[].status is a number) and
+    Cachet 3 (`/api/components`, JSON:API: data[].attributes.status.value).
+    """
+    comps = []
+    for c in json.loads(body).get("data", []):
+        a = c.get("attributes", c)
+        if a.get("enabled") is False or not _matches(a.get("name", ""), p.get("match")):
+            continue
+        st = a.get("status")
+        value = st.get("value") if isinstance(st, dict) else st
+        human = st.get("human") if isinstance(st, dict) else a.get("status_name", st)
+        comps.append((a.get("name"), CACHET_COMPONENT.get(value, "unknown"), human))
     if not comps:
         return "unknown", "no matching components"
-    worst = max(comps, key=lambda c: RANK[CACHET_COMPONENT.get(c.get("status"), "unknown")])
-    state = CACHET_COMPONENT.get(worst.get("status"), "unknown")
-    return state, f"{worst.get('name')}: {worst.get('status_name', worst.get('status'))}"
+    name, state, human = max(comps, key=lambda c: RANK[c[1]])
+    return state, f"{name}: {human}"
 
 
 def read_feed(body, p, now):
