@@ -98,7 +98,7 @@
     {
       "name": "InMotion Hosting",
       "kind": "cachet",
-      "url": "https://status.inmotionhosting.com/api/v1/components",
+      "url": "https://status.inmotionhosting.com/api/components",
       "page": "https://status.inmotionhosting.com/",
       "match": [
         "Data Center"

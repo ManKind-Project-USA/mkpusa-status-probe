@@ -26,7 +26,7 @@ Every 5 minutes the probe:
 | `instatus` | `/v3/summary.json`, `page.status` | Instatus (Givebutter) |
 | `gcp` | `incidents.json`, incidents with no `end` | Google Cloud; `match` filters by product |
 | `stripe` | `status.stripe.com/current`, `largestatus` | |
-| `cachet` | `/api/v1/components`, worst component | InMotion Hosting; `match` filters by name |
+| `cachet` | `/api/components` (Cachet 3) or `/api/v1/components` (Cachet 2), worst component | InMotion Hosting; `match` filters by name |
 | `feed` | RSS or Atom items newer than `window_hours`, not marked resolved | AWS, Auth0. A heuristic: feeds carry no state |
 
 A page that cannot be read makes its provider `unknown`, never `down`.
