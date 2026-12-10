@@ -23,7 +23,12 @@ jobs:
       reason: ${{ steps.probe.outputs.reason }}
       providers_with_issues: ${{ steps.probe.outputs.providers_with_issues }}
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout cannot fetch this repository: it uses SHA-256 object IDs.
+      - name: Check out
+        env:
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: git clone --depth 1 --branch "$BRANCH" "https://github.com/$REPO" .
       - id: probe
         run: python3 probe.py targets.json site
       - uses: actions/upload-pages-artifact@v3
