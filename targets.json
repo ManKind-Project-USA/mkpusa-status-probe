@@ -1,0 +1,108 @@
+{
+  "_comment": "Public URLs only. This repo is public and the probe uses no secrets.",
+  "status_json_url": null,
+  "status_max_age_seconds": 600,
+  "timeout_seconds": 10,
+  "groups": {
+    "aws": [
+      {
+        "name": "Platform API",
+        "url": "https://api.dev.mkpusa.org/health",
+        "primary": true
+      },
+      {
+        "name": "Check-in API",
+        "url": "https://checkin.api.dev.mkpusa.org/health"
+      },
+      {
+        "name": "Mundi API",
+        "url": "https://mundi.api.dev.mkpusa.org/health"
+      },
+      {
+        "name": "Axis API",
+        "url": "https://axis.api.dev.mkpusa.org/health"
+      },
+      {
+        "name": "Rally API",
+        "url": "https://rally.api.dev.mkpusa.org/health"
+      },
+      {
+        "name": "Check-in site",
+        "url": "https://checkin.dev.mkpusa.org/"
+      },
+      {
+        "name": "Wiki",
+        "url": "https://wiki.dev.mkpusa.org/"
+      }
+    ],
+    "colo": []
+  },
+  "providers": [
+    {
+      "name": "AWS",
+      "kind": "feed",
+      "url": "https://status.aws.amazon.com/rss/all.rss",
+      "page": "https://health.aws.amazon.com/health/status",
+      "match": [
+        "us-east-1",
+        "us-east-2",
+        "N. Virginia",
+        "Ohio",
+        "CloudFront",
+        "Route 53"
+      ],
+      "window_hours": 6,
+      "aws": true
+    },
+    {
+      "name": "Cloudflare",
+      "kind": "statuspage",
+      "url": "https://www.cloudflarestatus.com/api/v2/status.json",
+      "page": "https://www.cloudflarestatus.com/"
+    },
+    {
+      "name": "GitHub",
+      "kind": "statuspage",
+      "url": "https://www.githubstatus.com/api/v2/status.json",
+      "page": "https://www.githubstatus.com/"
+    },
+    {
+      "name": "Auth0",
+      "kind": "feed",
+      "url": "https://status.auth0.com/feed?domain=mkpusa-dev.us.auth0.com",
+      "page": "https://status.auth0.com/",
+      "window_hours": 6
+    },
+    {
+      "name": "Stripe",
+      "kind": "stripe",
+      "url": "https://status.stripe.com/current",
+      "page": "https://status.stripe.com/"
+    },
+    {
+      "name": "Givebutter",
+      "kind": "instatus",
+      "url": "https://status.givebutter.com/v3/summary.json",
+      "page": "https://status.givebutter.com/"
+    },
+    {
+      "name": "Google Cloud (Maps)",
+      "kind": "gcp",
+      "url": "https://status.cloud.google.com/incidents.json",
+      "page": "https://status.cloud.google.com/",
+      "match": [
+        "Maps",
+        "Geocoding"
+      ]
+    },
+    {
+      "name": "InMotion Hosting",
+      "kind": "cachet",
+      "url": "https://status.inmotionhosting.com/api/v1/components",
+      "page": "https://status.inmotionhosting.com/",
+      "match": [
+        "Data Center"
+      ]
+    }
+  ]
+}

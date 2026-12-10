@@ -1,0 +1,78 @@
+name: Outside probe
+
+on:
+  schedule:
+    # Every 5 minutes (GitHub's minimum), offset from the top of the hour.
+    # GitHub may delay or skip scheduled runs under load: this is a backstop.
+    - cron: "3-59/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: outside-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      verdict: ${{ steps.probe.outputs.verdict }}
+      reason: ${{ steps.probe.outputs.reason }}
+      providers_with_issues: ${{ steps.probe.outputs.providers_with_issues }}
+    steps:
+      # actions/checkout cannot fetch this repository: it uses SHA-256 object IDs.
+      - name: Check out
+        env:
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: git clone --depth 1 --branch "$BRANCH" "https://github.com/$REPO" .
+      - id: probe
+        run: python3 probe.py targets.json site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  publish:
+    needs: probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  alert:
+    # Opens one "aws-down" issue while AWS looks down and closes it on recovery,
+    # so repository watchers get notified.
+    needs: probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERDICT: ${{ needs.probe.outputs.verdict }}
+      REASON: ${{ needs.probe.outputs.reason }}
+      PROVIDERS: ${{ needs.probe.outputs.providers_with_issues }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - run: |
+          gh label create aws-down --color B60205 --description "Outside probe: AWS looks down" 2>/dev/null || true
+          open=$(gh issue list --label aws-down --state open --json number --jq '.[0].number')
+          if [ "$VERDICT" = "down" ]; then
+            if [ -z "$open" ]; then
+              gh issue create --label aws-down --title "AWS looks down (outside probe)" \
+                --body "$REASON. Providers reporting issues: ${PROVIDERS:-none}. First seen in $RUN_URL"
+            fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "Recovered: $REASON. $RUN_URL"
+          fi
