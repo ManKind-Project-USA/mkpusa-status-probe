@@ -13,6 +13,9 @@ import time
 import urllib.error
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import providers as prov  # noqa: E402
+
 USER_AGENT = "mkpusa-status-probe/1"
 
 
@@ -90,6 +93,12 @@ def main(config_path, out_dir):
     for g in results:
         results[g].sort(key=lambda r: r["name"])
 
+    provider_cfg = cfg.get("providers", [])
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        provider_results = list(pool.map(
+            lambda p: prov.check(p, fetch, timeout, now()), provider_cfg))
+    aws_states = [r["state"] for r, p in zip(provider_results, provider_cfg) if p.get("aws")]
+
     status_check = check_status_json(cfg.get("status_json_url"),
                                      cfg.get("status_max_age_seconds", 600), timeout)
 
@@ -105,6 +114,14 @@ def main(config_path, out_dir):
     else:
         verdict, reason = "up", "all AWS-hosted probes passed"
 
+    if verdict != "up":
+        if any(s in ("degraded", "down") for s in aws_states):
+            reason += "; AWS's public status shows a matching issue, so likely AWS-side"
+        elif aws_states and all(s == "up" for s in aws_states):
+            reason += "; AWS's public status shows nothing, so likely on our side"
+        else:
+            reason += "; AWS's public status could not be read"
+
     report = {
         "schema": "outside.v1",
         "generatedAt": now().isoformat(timespec="seconds").replace("+00:00", "Z"),
@@ -112,6 +129,7 @@ def main(config_path, out_dir):
         "run": os.environ.get("GITHUB_RUN_ID"),
         "aws": {"verdict": verdict, "reason": reason},
         "statusJson": status_check,
+        "providers": provider_results,
         "groups": results,
     }
 
@@ -126,6 +144,8 @@ def main(config_path, out_dir):
     if gh_out:
         with open(gh_out, "a") as f:
             f.write(f"verdict={verdict}\nreason={reason}\n")
+            down = [r["name"] for r in provider_results if r["state"] in ("degraded", "down")]
+            f.write(f"providers_with_issues={', '.join(down)}\n")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a") as f:
@@ -133,6 +153,9 @@ def main(config_path, out_dir):
             for g, rs in results.items():
                 for r in rs:
                     f.write(f"| {g} | {r['name']} | {'yes' if r['ok'] else 'no'} | {r['status']} | {r['ms']} |\n")
+            f.write("\n### Providers\n| Provider | State | Detail |\n|---|---|---|\n")
+            for r in provider_results:
+                f.write(f"| [{r['name']}]({r['page']}) | {r['state']} | {r['detail']} |\n")
     print(json.dumps(report["aws"]))
     return 0
 

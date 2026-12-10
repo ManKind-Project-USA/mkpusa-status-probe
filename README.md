@@ -13,6 +13,23 @@ Every 5 minutes the probe:
 4. Publishes `outside.json` to GitHub Pages. The status page and widgets fall
    back to it when CloudFront is unreachable.
 5. Opens an issue labelled `aws-down` while AWS looks down, and closes it on recovery.
+6. Reads the public status pages of our providers (AWS, Cloudflare, GitHub, Auth0,
+   Stripe, Givebutter, Google Cloud, InMotion Hosting), so the status page can mark
+   an outage as provider-side. AWS's own feed also tells the `aws-down` alert
+   whether a failure is likely AWS-side or ours.
+
+## Provider kinds
+
+| Kind | Reads | Notes |
+| --- | --- | --- |
+| `statuspage` | `/api/v2/status.json`, `status.indicator` | Atlassian Statuspage (GitHub, Cloudflare). `minor` flickers, so it maps to degraded |
+| `instatus` | `/v3/summary.json`, `page.status` | Instatus (Givebutter) |
+| `gcp` | `incidents.json`, incidents with no `end` | Google Cloud; `match` filters by product |
+| `stripe` | `status.stripe.com/current`, `largestatus` | |
+| `cachet` | `/api/v1/components`, worst component | InMotion Hosting; `match` filters by name |
+| `feed` | RSS or Atom items newer than `window_hours`, not marked resolved | AWS, Auth0. A heuristic: feeds carry no state |
+
+A page that cannot be read makes its provider `unknown`, never `down`.
 
 This repository is public so its Actions minutes are free. It must hold no
 secrets and probe only public URLs.
@@ -32,3 +49,4 @@ public repositories after 60 days without activity.
 ## Run locally
 
     python3 probe.py targets.json site
+    python3 -m unittest discover -s tests

@@ -21,10 +21,11 @@ jobs:
     outputs:
       verdict: ${{ steps.probe.outputs.verdict }}
       reason: ${{ steps.probe.outputs.reason }}
+      providers_with_issues: ${{ steps.probe.outputs.providers_with_issues }}
     steps:
       - uses: actions/checkout@v4
       - id: probe
-        run: python3 -I probe.py targets.json site
+        run: python3 probe.py targets.json site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
@@ -56,6 +57,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       VERDICT: ${{ needs.probe.outputs.verdict }}
       REASON: ${{ needs.probe.outputs.reason }}
+      PROVIDERS: ${{ needs.probe.outputs.providers_with_issues }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - run: |
@@ -64,7 +66,7 @@ jobs:
           if [ "$VERDICT" = "down" ]; then
             if [ -z "$open" ]; then
               gh issue create --label aws-down --title "AWS looks down (outside probe)" \
-                --body "$REASON. First seen in $RUN_URL"
+                --body "$REASON. Providers reporting issues: ${PROVIDERS:-none}. First seen in $RUN_URL"
             fi
           elif [ -n "$open" ]; then
             gh issue close "$open" --comment "Recovered: $REASON. $RUN_URL"
