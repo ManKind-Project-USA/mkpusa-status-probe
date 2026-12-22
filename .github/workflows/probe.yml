@@ -31,7 +31,7 @@ jobs:
         run: git clone --depth 1 --branch "$BRANCH" "https://github.com/$REPO" .
       - id: probe
         run: python3 probe.py targets.json site
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
@@ -47,7 +47,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   alert:
     # Opens one "aws-down" issue while AWS looks down and closes it on recovery,
